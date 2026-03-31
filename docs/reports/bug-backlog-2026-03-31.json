@@ -1,0 +1,706 @@
+{
+  "audit_date": "2026-03-31",
+  "project": "ABAC Demo UI",
+  "branch": "cycle/run-1774922421165-2158c835",
+  "grade": "D",
+  "summary": {
+    "total_findings": 69,
+    "p1": 9,
+    "p2": 23,
+    "p3": 20,
+    "p4": 17,
+    "spec_coverage_pct": 72
+  },
+  "findings": [
+    {
+      "id": "RED-001",
+      "title": "No warning when door has zero policies (unprotected state)",
+      "severity": "P1",
+      "category": "domain-specific",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:103-125",
+      "recommendation": "Add NO_POLICY status to AccessResult. UI should render UNPROTECTED warning badge."
+    },
+    {
+      "id": "RED-002",
+      "title": "Full client-side bypass via sessionStorage manipulation",
+      "severity": "P1",
+      "category": "auth-bypass",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:12-19",
+      "recommendation": "Document limitation. For production use, sign payloads and validate schemas on read."
+    },
+    {
+      "id": "RED-003",
+      "title": "Vacuous-truth AND policy grants access with zero rules",
+      "severity": "P1",
+      "category": "auth-bypass",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:110-112",
+      "recommendation": "Add guard: if (policy.rules.length === 0) deny."
+    },
+    {
+      "id": "RED-004",
+      "title": "Prototype pollution via custom attribute keys",
+      "severity": "P2",
+      "category": "injection",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/components/users/UserForm.tsx:52-55",
+      "recommendation": "Validate keys against allowlist pattern. Reject prototype property names."
+    },
+    {
+      "id": "RED-005",
+      "title": "sessionStorage poisoning via accessResults",
+      "severity": "P2",
+      "category": "injection",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:78-89",
+      "recommendation": "Treat persisted results as display-only. Do not trust for access decisions."
+    },
+    {
+      "id": "RED-006",
+      "title": "Lexicographic string comparison for non-clearance >= <=",
+      "severity": "P2",
+      "category": "logic-flaw",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:52-70",
+      "recommendation": "Restrict >= <= to clearance attributes or add numeric coercion."
+    },
+    {
+      "id": "RED-007",
+      "title": "Arbitrary attribute path traversal in resolveAttribute",
+      "severity": "P2",
+      "category": "injection",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:9-17",
+      "recommendation": "Whitelist permitted attribute paths."
+    },
+    {
+      "id": "RED-008",
+      "title": "XSS risk pattern via concatenated user strings",
+      "severity": "P3",
+      "category": "injection",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/components/test/PolicyBreakdown.tsx:19-27",
+      "recommendation": "Never use dangerouslySetInnerHTML with user-controlled data."
+    },
+    {
+      "id": "RED-009",
+      "title": "NOT IN grants access when attribute is undefined",
+      "severity": "P3",
+      "category": "logic-flaw",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:80-87",
+      "recommendation": "Missing attribute should deny for NOT IN rules."
+    },
+    {
+      "id": "RED-010",
+      "title": "No validation of operator field from sessionStorage",
+      "severity": "P3",
+      "category": "logic-flaw",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:110-112",
+      "recommendation": "Validate policy.operator on load. Reject invalid values."
+    },
+    {
+      "id": "RED-011",
+      "title": "OR policy with mixed rules — no UI warning of broad access",
+      "severity": "P3",
+      "category": "domain-specific",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:110-112",
+      "recommendation": "Add UI warning when OR is selected with multiple rule types."
+    },
+    {
+      "id": "RED-012",
+      "title": "useSessionStorage sync-on-mount race condition",
+      "severity": "P4",
+      "category": "logic-flaw",
+      "specialist": "red-teamer",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:29-37",
+      "recommendation": "Remove redundant useEffect. Rely on useState lazy initializer."
+    },
+    {
+      "id": "QO-001",
+      "title": "TestAccessPage is a non-functional placeholder",
+      "severity": "P1",
+      "category": "spec-drift",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/pages/TestAccessPage.tsx:1-12",
+      "recommendation": "Import and render AccessTestPanel."
+    },
+    {
+      "id": "QO-002",
+      "title": "AccessMatrixPage is a non-functional placeholder",
+      "severity": "P1",
+      "category": "spec-drift",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/pages/AccessMatrixPage.tsx:1-11",
+      "recommendation": "Import and render AccessMatrix. Fix PERF-001 first."
+    },
+    {
+      "id": "QO-003",
+      "title": "DashboardPage doesn't use SummaryWidgets/RecentTests",
+      "severity": "P2",
+      "category": "spec-drift",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/pages/DashboardPage.tsx:1-31",
+      "recommendation": "Replace inline implementation with SummaryWidgets and RecentTests."
+    },
+    {
+      "id": "QO-004",
+      "title": "Common components (SearchInput, Pagination, Badge, VirtualList) never consumed",
+      "severity": "P2",
+      "category": "architecture-violation",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/components/common/",
+      "recommendation": "Refactor list views to import and use shared components."
+    },
+    {
+      "id": "QO-005",
+      "title": "UserList search not debounced",
+      "severity": "P2",
+      "category": "spec-drift",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/components/users/UserList.tsx:119-123",
+      "recommendation": "Use SearchInput from common/ with debounceMs."
+    },
+    {
+      "id": "QO-006",
+      "title": "DoorList, ControllerList, PolicyList searches not debounced",
+      "severity": "P2",
+      "category": "spec-drift",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/components/doors/DoorList.tsx:90-93",
+      "recommendation": "Use SearchInput from common/."
+    },
+    {
+      "id": "QO-007",
+      "title": "AccessMatrix pre-computes all evaluations synchronously",
+      "severity": "P2",
+      "category": "spec-drift",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/components/matrix/AccessMatrix.tsx:41-50",
+      "recommendation": "Lazy compute visible rows only or use Web Worker."
+    },
+    {
+      "id": "QO-008",
+      "title": "DoorProfile calls evaluateAccess twice per user",
+      "severity": "P3",
+      "category": "pattern-violation",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/components/doors/DoorProfile.tsx:21-33",
+      "recommendation": "Single evaluateAccess call per user, reuse result."
+    },
+    {
+      "id": "QO-009",
+      "title": "generateTestData doesn't call sessionStorage.clear()",
+      "severity": "P3",
+      "category": "spec-drift",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/data/generateTestData.ts:112-119",
+      "recommendation": "Add sessionStorage.clear() at start of loadTestData."
+    },
+    {
+      "id": "QO-011",
+      "title": "AccessMatrix header/body horizontal scroll not synced",
+      "severity": "P2",
+      "category": "spec-drift",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/components/matrix/AccessMatrix.tsx:108-165",
+      "recommendation": "Use fixed container height and shared scrollLeft ref."
+    },
+    {
+      "id": "QO-012",
+      "title": "Error toasts never fired on form validation failure",
+      "severity": "P3",
+      "category": "spec-drift",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/components/users/UserForm.tsx",
+      "recommendation": "Call showToast('Please fix errors', 'error') on validation failure."
+    },
+    {
+      "id": "QO-013",
+      "title": "RuleBuilder custom attribute selection UX gap",
+      "severity": "P3",
+      "category": "spec-drift",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/components/policies/RuleBuilder.tsx:100-120",
+      "recommendation": "Set attribute to empty string when Custom... is selected."
+    },
+    {
+      "id": "QO-014",
+      "title": "README is default Vite scaffold template",
+      "severity": "P4",
+      "category": "doc-stale",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "Source/README.md",
+      "recommendation": "Replace with project-specific README."
+    },
+    {
+      "id": "QO-015",
+      "title": "Redundant useEffect in useSessionStorage causes double render",
+      "severity": "P4",
+      "category": "pattern-violation",
+      "specialist": "quality-oracle",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:29-37",
+      "recommendation": "Remove the useEffect sync block."
+    },
+    {
+      "id": "PERF-001",
+      "title": "Full matrix evaluation blocks main thread on mount",
+      "severity": "P1",
+      "category": "unbounded",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/components/matrix/AccessMatrix.tsx:41-50",
+      "recommendation": "Web Worker or startTransition + incremental batch evaluation."
+    },
+    {
+      "id": "PERF-002",
+      "title": "evaluateAccess called twice per cell click + UUID in hot path",
+      "severity": "P2",
+      "category": "algorithmic",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:128-135",
+      "recommendation": "Reuse cached result on click. Make id/testedAt optional in hot path."
+    },
+    {
+      "id": "PERF-003",
+      "title": "Independent useSessionStorage instances — duplicate reads, stale sync",
+      "severity": "P2",
+      "category": "re-render",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:8-39",
+      "recommendation": "Lift state to shared context or useSyncExternalStore."
+    },
+    {
+      "id": "PERF-004",
+      "title": "DoorProfile double-evaluates + no virtualization on result list",
+      "severity": "P2",
+      "category": "unbounded",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/components/doors/DoorProfile.tsx:21-33",
+      "recommendation": "Single-pass reduce/flatMap. Wrap result list in VirtualList."
+    },
+    {
+      "id": "PERF-005",
+      "title": "AccessMatrixPage is a stub — AccessMatrix not wired",
+      "severity": "P2",
+      "category": "unbounded",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/pages/AccessMatrixPage.tsx:1-11",
+      "recommendation": "Wire AccessMatrix into page. Fix PERF-001 first."
+    },
+    {
+      "id": "PERF-006",
+      "title": "getById closure re-created on every items change",
+      "severity": "P3",
+      "category": "re-render",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:64-66",
+      "recommendation": "Store entities in Map<id,T> for O(1) stable getById."
+    },
+    {
+      "id": "PERF-007",
+      "title": "getDoorCount runs full filter per row, called twice",
+      "severity": "P3",
+      "category": "algorithmic",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/components/controllers/ControllerList.tsx:52",
+      "recommendation": "Pre-compute Map<controllerId, count> in useMemo."
+    },
+    {
+      "id": "PERF-008",
+      "title": "getDoorNames runs doors.find per doorId per row",
+      "severity": "P3",
+      "category": "algorithmic",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/components/policies/PolicyList.tsx:54-56",
+      "recommendation": "Pre-build Map<doorId, doorName> in useMemo."
+    },
+    {
+      "id": "PERF-009",
+      "title": "UserList virtualizes only 25-item page — no benefit",
+      "severity": "P3",
+      "category": "virtualization",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/components/users/UserList.tsx:51-56",
+      "recommendation": "Either virtualize full sorted array or remove virtualizer from paginated view."
+    },
+    {
+      "id": "PERF-010",
+      "title": "AccessMatrix overscan of 20 rows is excessive",
+      "severity": "P4",
+      "category": "virtualization",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/components/matrix/AccessMatrix.tsx:56",
+      "recommendation": "Reduce overscan to 3-5."
+    },
+    {
+      "id": "PERF-011",
+      "title": "evaluateAccess linear policy filter with Array.includes",
+      "severity": "P4",
+      "category": "algorithmic",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:103",
+      "recommendation": "Pre-compute Map<doorId, Policy[]> inverted index."
+    },
+    {
+      "id": "PERF-012",
+      "title": "Test data only generates 30 users — 100k never tested",
+      "severity": "P4",
+      "category": "unbounded",
+      "specialist": "performance-profiler",
+      "status": "NEW",
+      "file": "src/data/generateTestData.ts:29",
+      "recommendation": "Add parametric count argument with option for 100k."
+    },
+    {
+      "id": "CHAOS-001",
+      "title": "sessionStorage.setItem not wrapped in try/catch",
+      "severity": "P1",
+      "category": "error-handling",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:24",
+      "recommendation": "Wrap in try/catch, surface QuotaExceededError via toast."
+    },
+    {
+      "id": "CHAOS-002",
+      "title": "Partial write in generateTestData leaves corrupt state",
+      "severity": "P1",
+      "category": "error-handling",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/data/generateTestData.ts:114-118",
+      "recommendation": "Guard all writes in try/catch. Rollback or clear all on failure."
+    },
+    {
+      "id": "CHAOS-003",
+      "title": "No React error boundary — single crash takes down entire app",
+      "severity": "P1",
+      "category": "error-handling",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/main.tsx",
+      "recommendation": "Add ErrorBoundary wrapping Layout and per-page."
+    },
+    {
+      "id": "CHAOS-004",
+      "title": "sessionStorage disabled — setItem throws uncaught SecurityError",
+      "severity": "P2",
+      "category": "error-handling",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:24",
+      "recommendation": "Extract safeSessionGet/safeSessionSet with guards."
+    },
+    {
+      "id": "CHAOS-005",
+      "title": "Stale useEffect re-hydration overwrites in-flight state",
+      "severity": "P2",
+      "category": "state-invariant",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:30-37",
+      "recommendation": "Remove useEffect re-hydration. Lazy useState initializer is sufficient."
+    },
+    {
+      "id": "CHAOS-006",
+      "title": "Deleting controller doesn't cascade — doors retain orphaned ID",
+      "severity": "P2",
+      "category": "state-invariant",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/components/controllers/ControllerList.tsx:54-57",
+      "recommendation": "Prevent deletion if doors reference it, or cascade-nullify."
+    },
+    {
+      "id": "CHAOS-007",
+      "title": "Deleting door doesn't remove from policy doorIds",
+      "severity": "P2",
+      "category": "state-invariant",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/components/doors/DoorList.tsx:66-69",
+      "recommendation": "On door deletion, strip ID from all policy doorIds."
+    },
+    {
+      "id": "CHAOS-008",
+      "title": "Unknown policy operator silently treated as OR",
+      "severity": "P2",
+      "category": "error-handling",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:88-90",
+      "recommendation": "Add error field to RuleResult. Render distinctly in UI."
+    },
+    {
+      "id": "CHAOS-009",
+      "title": "AND with zero rules evaluates as granted (vacuous truth)",
+      "severity": "P2",
+      "category": "state-invariant",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:110-112",
+      "recommendation": "Guard: if rules.length === 0, treat as non-matching."
+    },
+    {
+      "id": "CHAOS-010",
+      "title": "Corrupted sessionStorage JSON — no runtime schema validation",
+      "severity": "P2",
+      "category": "state-invariant",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:14-15",
+      "recommendation": "Add lightweight runtime schema validator per entity type."
+    },
+    {
+      "id": "CHAOS-011",
+      "title": "resolveAttribute returns undefined for non-string fields — no error signal",
+      "severity": "P2",
+      "category": "state-invariant",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:9-17",
+      "recommendation": "Distinguish missing attribute from legitimate mismatch in RuleResult."
+    },
+    {
+      "id": "CHAOS-012",
+      "title": "NOT IN passes when attribute is undefined — blocklist bypass",
+      "severity": "P2",
+      "category": "state-invariant",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:80-86",
+      "recommendation": "Change to: passed = actualValue !== undefined && !arr.includes(actualValue)."
+    },
+    {
+      "id": "CHAOS-013",
+      "title": "No input length validation on form fields",
+      "severity": "P3",
+      "category": "input-validation",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/components/users/UserForm.tsx",
+      "recommendation": "Add maxLength attributes and length checks in validate()."
+    },
+    {
+      "id": "CHAOS-014",
+      "title": "Unlimited custom attributes per user",
+      "severity": "P3",
+      "category": "resource-leak",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/components/users/UserForm.tsx:76",
+      "recommendation": "Cap at 20 per user. Add maxLength to key/value inputs."
+    },
+    {
+      "id": "CHAOS-015",
+      "title": "Rules with empty value field can be saved",
+      "severity": "P3",
+      "category": "input-validation",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/components/policies/RuleBuilder.tsx",
+      "recommendation": "Validate rule values are non-empty in PolicyForm.validate()."
+    },
+    {
+      "id": "CHAOS-016",
+      "title": "DoorProfile double evaluateAccess call",
+      "severity": "P3",
+      "category": "resource-leak",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/components/doors/DoorProfile.tsx:21-33",
+      "recommendation": "Combine filter and map into single pass."
+    },
+    {
+      "id": "CHAOS-017",
+      "title": "AccessMatrix full recompute on any policy/user change",
+      "severity": "P3",
+      "category": "resource-leak",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/components/matrix/AccessMatrix.tsx:41-50",
+      "recommendation": "Memoize per-user rows or defer recomputation."
+    },
+    {
+      "id": "CHAOS-018",
+      "title": "Test results cap enforced on write but not read",
+      "severity": "P3",
+      "category": "resource-leak",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:81",
+      "recommendation": "Apply .slice(0, 50) in read path as well."
+    },
+    {
+      "id": "CHAOS-019",
+      "title": "Email input type='text' instead of type='email'",
+      "severity": "P4",
+      "category": "input-validation",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/components/users/UserForm.tsx:119",
+      "recommendation": "Change type='text' to type='email'."
+    },
+    {
+      "id": "CHAOS-020",
+      "title": "Duplicate custom attribute keys silently overwrite",
+      "severity": "P4",
+      "category": "input-validation",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/components/users/UserForm.tsx:52-55",
+      "recommendation": "Detect duplicate keys in validate() and show error."
+    },
+    {
+      "id": "CHAOS-021",
+      "title": "RuleBuilder custom attribute input has no format validation",
+      "severity": "P4",
+      "category": "input-validation",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/components/policies/RuleBuilder.tsx:112-119",
+      "recommendation": "Validate non-empty and matches user.customAttributes.<key> pattern."
+    },
+    {
+      "id": "CHAOS-022",
+      "title": "loadTestData requires full page reload to sync React state",
+      "severity": "P4",
+      "category": "state-invariant",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/data/generateTestData.ts:112-119",
+      "recommendation": "Expose resetAll() from store to avoid full reload."
+    },
+    {
+      "id": "CHAOS-023",
+      "title": "Multiple useSessionStorage hook instances compete",
+      "severity": "P4",
+      "category": "state-invariant",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/store/useStore.ts:30-37",
+      "recommendation": "Use useSyncExternalStore or shared context."
+    },
+    {
+      "id": "CHAOS-024",
+      "title": ">= <= lexicographic string comparison for non-clearance attributes",
+      "severity": "P4",
+      "category": "state-invariant",
+      "specialist": "chaos-monkey",
+      "status": "NEW",
+      "file": "src/engine/evaluateAccess.ts:52-56",
+      "recommendation": "Restrict to clearance attributes or add numeric coercion."
+    },
+    {
+      "id": "DEP-001",
+      "title": "TypeScript 1 major version behind (5.9 vs 6.0)",
+      "severity": "P3",
+      "category": "outdated",
+      "specialist": "dependency-auditor",
+      "status": "NEW",
+      "file": "Source/package.json",
+      "recommendation": "Update to typescript@^6.0.2 after compatibility testing."
+    },
+    {
+      "id": "DEP-002",
+      "title": "ESLint 1 major version behind (9.x vs 10.x)",
+      "severity": "P3",
+      "category": "outdated",
+      "specialist": "dependency-auditor",
+      "status": "NEW",
+      "file": "Source/package.json",
+      "recommendation": "Update to eslint@^10.1.0 after compatibility testing."
+    },
+    {
+      "id": "DEP-003",
+      "title": "@types/node 1 minor version behind",
+      "severity": "P4",
+      "category": "outdated",
+      "specialist": "dependency-auditor",
+      "status": "NEW",
+      "file": "Source/package.json",
+      "recommendation": "Update to @types/node@^25.5.0."
+    },
+    {
+      "id": "DEP-004",
+      "title": "Production dependencies are current (info)",
+      "severity": "P4",
+      "category": "status",
+      "specialist": "dependency-auditor",
+      "status": "NEW",
+      "file": "Source/package.json",
+      "recommendation": "No action required."
+    },
+    {
+      "id": "DEP-005",
+      "title": "All licenses are permissive (info)",
+      "severity": "P4",
+      "category": "license",
+      "specialist": "dependency-auditor",
+      "status": "NEW",
+      "file": "Source/package.json",
+      "recommendation": "No action required."
+    },
+    {
+      "id": "DEP-006",
+      "title": "No supply chain risks detected (info)",
+      "severity": "P4",
+      "category": "supply-chain",
+      "specialist": "dependency-auditor",
+      "status": "NEW",
+      "file": "Source/package.json",
+      "recommendation": "No action required."
+    },
+    {
+      "id": "DEP-007",
+      "title": "Dependency tree size healthy at 213 (info)",
+      "severity": "P4",
+      "category": "status",
+      "specialist": "dependency-auditor",
+      "status": "NEW",
+      "file": "Source/package.json",
+      "recommendation": "No action required."
+    }
+  ]
+}

@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inspector Audit Report — ABAC Demo UI — 2026-03-31</title>
+<style>
+  :root {
+    --bg: #0f172a; --surface: #1e293b; --surface2: #334155;
+    --text: #e2e8f0; --text-muted: #94a3b8; --border: #475569;
+    --red: #ef4444; --orange: #f97316; --yellow: #eab308;
+    --green: #22c55e; --blue: #3b82f6; --purple: #a855f7;
+    --grade-d: #f97316;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace; background: var(--bg); color: var(--text); line-height: 1.6; padding: 2rem; }
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1, h2, h3, h4 { color: #f8fafc; }
+  h2 { margin-top: 2.5rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  h3 { margin-top: 1.5rem; margin-bottom: 0.5rem; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+  th, td { padding: 0.5rem 0.75rem; text-align: left; border: 1px solid var(--border); }
+  th { background: var(--surface2); font-weight: 600; }
+  tr:nth-child(even) { background: rgba(30,41,59,0.5); }
+  .badge { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
+  .badge-p1 { background: var(--red); color: #fff; }
+  .badge-p2 { background: var(--orange); color: #fff; }
+  .badge-p3 { background: var(--yellow); color: #000; }
+  .badge-p4 { background: var(--blue); color: #fff; }
+  .badge-new { background: var(--purple); color: #fff; }
+  .badge-fixed { background: var(--green); color: #fff; }
+  .grade-badge { display: inline-flex; align-items: center; justify-content: center; width: 80px; height: 80px; border-radius: 50%; font-size: 2.5rem; font-weight: 800; border: 4px solid; }
+  .grade-D { background: rgba(249,115,22,0.15); border-color: var(--orange); color: var(--orange); }
+  .header-grid { display: grid; grid-template-columns: auto 1fr; gap: 2rem; align-items: center; margin-bottom: 2rem; }
+  .header-meta { font-size: 0.9rem; color: var(--text-muted); }
+  .header-meta span { display: block; margin-bottom: 0.25rem; }
+  .scorecard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .scorecard { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; text-align: center; }
+  .scorecard .num { font-size: 2rem; font-weight: 700; }
+  .scorecard .label { font-size: 0.8rem; color: var(--text-muted); }
+  .finding-card { background: var(--surface); border-left: 4px solid; border-radius: 4px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .finding-card.p1 { border-left-color: var(--red); }
+  .finding-card.p2 { border-left-color: var(--orange); }
+  .finding-card.p3 { border-left-color: var(--yellow); }
+  .finding-card.p4 { border-left-color: var(--blue); }
+  .finding-title { font-weight: 600; margin-bottom: 0.5rem; }
+  .finding-meta { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+  .finding-meta code { background: var(--surface2); padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.8rem; }
+  .risk-matrix { border-collapse: collapse; }
+  .risk-matrix td { width: 120px; height: 60px; text-align: center; vertical-align: middle; }
+  .risk-cell-high { background: rgba(239,68,68,0.3); }
+  .risk-cell-med { background: rgba(249,115,22,0.2); }
+  .risk-cell-low { background: rgba(234,179,8,0.15); }
+  .risk-cell-none { background: rgba(59,130,246,0.1); }
+  .bar { height: 20px; border-radius: 3px; display: inline-block; }
+  .bar-fill { background: var(--blue); }
+  .bar-empty { background: var(--surface2); }
+  ul { margin-left: 1.5rem; margin-bottom: 0.5rem; }
+  li { margin-bottom: 0.25rem; }
+  code { font-family: inherit; }
+  .specialist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+  .specialist-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; }
+  .specialist-card h4 { margin-bottom: 0.5rem; }
+  .cross-ref-table td:first-child { font-weight: 600; min-width: 200px; }
+  .priority-section { margin-top: 0.5rem; }
+  .priority-label { font-weight: 700; margin-top: 1rem; display: block; }
+  .priority-label.block { color: var(--red); }
+  .priority-label.sprint { color: var(--orange); }
+  .priority-label.next { color: var(--yellow); }
+  .priority-label.backlog { color: var(--blue); }
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 1: HEADER
+     ═══════════════════════════════════════════════════════════════ -->
+<h1>TheInspector — System Health Audit</h1>
+<div class="header-grid">
+  <div class="grade-badge grade-D">D</div>
+  <div class="header-meta">
+    <span><strong>Project:</strong> ABAC Demo UI</span>
+    <span><strong>Branch:</strong> cycle/run-1774922421165-2158c835</span>
+    <span><strong>Date:</strong> 2026-03-31</span>
+    <span><strong>Scope:</strong> Full codebase — first audit (no baseline)</span>
+    <span><strong>Mode:</strong> All static (no services running)</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 2: SCORECARDS
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>2. Scorecards</h2>
+<div class="scorecard-grid">
+  <div class="scorecard"><div class="num" style="color:var(--red)">9</div><div class="label">P1 Critical</div></div>
+  <div class="scorecard"><div class="num" style="color:var(--orange)">23</div><div class="label">P2 High</div></div>
+  <div class="scorecard"><div class="num" style="color:var(--yellow)">20</div><div class="label">P3 Medium</div></div>
+  <div class="scorecard"><div class="num" style="color:var(--blue)">17</div><div class="label">P4 Low</div></div>
+  <div class="scorecard"><div class="num" style="color:var(--text-muted)">72%</div><div class="label">Spec Coverage</div></div>
+  <div class="scorecard"><div class="num" style="color:var(--text-muted)">0</div><div class="label">Dynamic Tests</div></div>
+  <div class="scorecard"><div class="num" style="color:var(--text-muted)">0</div><div class="label">Fixed (baseline)</div></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 3: EXECUTIVE SUMMARY
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>3. Executive Summary</h2>
+<div class="card">
+<p>The ABAC Demo UI has <strong>9 critical (P1) findings</strong> that must be addressed before it can be considered functional or demonstrable. The top 5 issues an operator needs to know:</p>
+<ol style="margin: 1rem 0 0 1.5rem;">
+  <li><strong>Two key pages are stubs:</strong> The Test Access and Access Matrix pages render placeholder text instead of the fully-built components that exist in the codebase. Users cannot test access policies or view the matrix through the UI.</li>
+  <li><strong>Vacuous-truth logic flaw in policy engine:</strong> An AND policy with zero rules grants unconditional access due to JavaScript's <code>[].every()</code> returning <code>true</code>. This is a direct access control bypass exploitable via sessionStorage injection.</li>
+  <li><strong>No error boundaries or storage error handling:</strong> A single component crash (e.g., from corrupted sessionStorage data) takes down the entire application. Storage quota errors silently desynchronize UI state from persisted data, risking data loss.</li>
+  <li><strong>Access matrix will freeze the browser at scale:</strong> The matrix pre-computes all user&times;door evaluations synchronously on the main thread. At 100k users (the spec target), this is 1.2M evaluations blocking the UI for 10&ndash;30 seconds.</li>
+  <li><strong>No data integrity validation:</strong> All sessionStorage data is trusted without schema validation. Corrupted or manually-edited storage can crash components, grant unauthorized access, or produce misleading audit trails.</li>
+</ol>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 4: SCOPE & ENVIRONMENT
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>4. Scope &amp; Environment</h2>
+<div class="card">
+<table>
+  <tr><th>Attribute</th><th>Value</th></tr>
+  <tr><td>Source directory</td><td><code>/workspace/Source/src/</code> — 38 TypeScript/TSX files</td></tr>
+  <tr><td>Tech stack</td><td>React 19 + Vite 8 + TypeScript 5.9 + Tailwind CSS 4</td></tr>
+  <tr><td>Build status</td><td>npm run build succeeds (312 KB JS / 90 KB gzip)</td></tr>
+  <tr><td>Services</td><td>Backend: DOWN, Frontend: DOWN — all specialists ran in static mode</td></tr>
+  <tr><td>Test data</td><td>30 users, 12 doors, 3 controllers, 5 policies (generated)</td></tr>
+  <tr><td>Dependencies</td><td>19 direct (5 prod, 14 dev), 213 transitive, 0 CVEs</td></tr>
+  <tr><td>Prior audit</td><td>None — first audit, no baseline</td></tr>
+</table>
+<h4 style="margin-top:1rem">Specialist Modes &amp; Coverage</h4>
+<table>
+  <tr><th>Specialist</th><th>Mode</th><th>Findings</th></tr>
+  <tr><td>Red Teamer</td><td>Static</td><td>P1: 3, P2: 4, P3: 4, P4: 1 (12 total)</td></tr>
+  <tr><td>Quality Oracle</td><td>Static</td><td>P1: 2, P2: 6, P3: 4, P4: 2 (14 total)</td></tr>
+  <tr><td>Performance Profiler</td><td>Static</td><td>P1: 1, P2: 4, P3: 4, P4: 3 (12 total)</td></tr>
+  <tr><td>Chaos Monkey</td><td>Static</td><td>P1: 3, P2: 9, P3: 6, P4: 6 (24 total)</td></tr>
+  <tr><td>Dependency Auditor</td><td>Static</td><td>P1: 0, P2: 0, P3: 2, P4: 5 (7 total)</td></tr>
+</table>
+<p style="margin-top:0.5rem;color:var(--text-muted)"><strong>Data caveats:</strong> All analysis is static — no runtime verification of exploit scenarios. Test data generator only produces 30 users, so 100k-scale performance issues are inferred from code analysis, not observed.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 5: TREND
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>5. Trend</h2>
+<div class="card">
+<p><strong>First audit — no baseline.</strong> All findings are classified as <span class="badge badge-new">NEW</span>.</p>
+<p style="margin-top:0.5rem;color:var(--text-muted)">Future audits will compare against this report to track FIXED / STILL OPEN / REGRESSED trends.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 6: SPECIALIST REPORTS
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>6. Specialist Reports</h2>
+<div class="specialist-grid">
+  <div class="specialist-card">
+    <h4>Red Teamer</h4>
+    <p><strong>Mode:</strong> Static</p>
+    <p><strong>Verdict:</strong> <span style="color:var(--red)">FAIL</span> — 3 P1 findings</p>
+    <p><span class="badge badge-p1">P1: 3</span> <span class="badge badge-p2">P2: 4</span> <span class="badge badge-p3">P3: 4</span> <span class="badge badge-p4">P4: 1</span></p>
+    <p style="font-size:0.85rem;color:var(--text-muted);margin-top:0.5rem">Focus: Policy evaluation logic, sessionStorage integrity, XSS, attribute traversal</p>
+  </div>
+  <div class="specialist-card">
+    <h4>Quality Oracle</h4>
+    <p><strong>Mode:</strong> Static</p>
+    <p><strong>Verdict:</strong> <span style="color:var(--red)">FAIL</span> — 2 P1 findings</p>
+    <p><span class="badge badge-p1">P1: 2</span> <span class="badge badge-p2">P2: 6</span> <span class="badge badge-p3">P3: 4</span> <span class="badge badge-p4">P4: 2</span></p>
+    <p style="font-size:0.85rem;color:var(--text-muted);margin-top:0.5rem">Spec coverage: 72%. Two pages are non-functional stubs.</p>
+  </div>
+  <div class="specialist-card">
+    <h4>Performance Profiler</h4>
+    <p><strong>Mode:</strong> Static</p>
+    <p><strong>Verdict:</strong> <span style="color:var(--red)">FAIL</span> — 1 P1 finding</p>
+    <p><span class="badge badge-p1">P1: 1</span> <span class="badge badge-p2">P2: 4</span> <span class="badge badge-p3">P3: 4</span> <span class="badge badge-p4">P4: 3</span></p>
+    <p style="font-size:0.85rem;color:var(--text-muted);margin-top:0.5rem">Focus: Matrix evaluation O(n&times;m), re-render patterns, store architecture</p>
+  </div>
+  <div class="specialist-card">
+    <h4>Chaos Monkey</h4>
+    <p><strong>Mode:</strong> Static</p>
+    <p><strong>Verdict:</strong> <span style="color:var(--red)">FAIL</span> — 3 P1 findings</p>
+    <p><span class="badge badge-p1">P1: 3</span> <span class="badge badge-p2">P2: 9</span> <span class="badge badge-p3">P3: 6</span> <span class="badge badge-p4">P4: 6</span></p>
+    <p style="font-size:0.85rem;color:var(--text-muted);margin-top:0.5rem">24 invariants checked. Error handling gaps, state corruption, cascading deletes</p>
+  </div>
+  <div class="specialist-card">
+    <h4>Dependency Auditor</h4>
+    <p><strong>Mode:</strong> Static</p>
+    <p><strong>Verdict:</strong> <span style="color:var(--green)">PASS</span> — 0 CVEs</p>
+    <p><span class="badge badge-p3">P3: 2</span> <span class="badge badge-p4">P4: 5</span></p>
+    <p style="font-size:0.85rem;color:var(--text-muted);margin-top:0.5rem">Clean: 0 CVEs, all permissive licenses, 213 transitive deps</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 7: RE-VERIFICATION SUMMARY
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>7. Re-Verification Summary</h2>
+<div class="card">
+<p><strong>First audit — no prior findings to re-verify.</strong> All 69 findings are <span class="badge badge-new">NEW</span>.</p>
+<table>
+  <tr><th>Status</th><th>Count</th></tr>
+  <tr><td><span class="badge badge-fixed">FIXED</span></td><td>0</td></tr>
+  <tr><td>STILL OPEN</td><td>0</td></tr>
+  <tr><td style="color:var(--red)">REGRESSED</td><td>0</td></tr>
+  <tr><td><span class="badge badge-new">NEW</span></td><td>69</td></tr>
+</table>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 8: CROSS-REFERENCE MAP
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>8. Cross-Reference Map</h2>
+<div class="card">
+<p>Root causes that span multiple specialists. Fixing the root cause resolves all linked findings.</p>
+<table class="cross-ref-table">
+  <tr><th>Root Cause</th><th>Affected Findings</th><th>Fix Impact</th></tr>
+  <tr>
+    <td><strong>No sessionStorage write error handling</strong></td>
+    <td>CHAOS-001, CHAOS-002, CHAOS-004, CHAOS-013, CHAOS-014</td>
+    <td>Wrap all <code>sessionStorage.setItem</code> calls in try/catch with quota recovery. Resolves 5 findings (1 P1, 1 P1, 1 P2, 1 P3, 1 P3).</td>
+  </tr>
+  <tr>
+    <td><strong>No runtime schema validation on sessionStorage reads</strong></td>
+    <td>RED-002, RED-003, RED-010, CHAOS-009, CHAOS-010, CHAOS-011</td>
+    <td>Add lightweight validators per entity type in <code>useSessionStorage</code>. Resolves 6 findings (1 P1, 1 P1, 1 P3, 1 P2, 1 P2, 1 P2). Also makes RED-005 less impactful.</td>
+  </tr>
+  <tr>
+    <td><strong>Vacuous truth: <code>[].every()</code> returns true</strong></td>
+    <td>RED-003, CHAOS-009, CHAOS-015 (NOT IN [] variant)</td>
+    <td>Add <code>if (policy.rules.length === 0) deny</code> guard in evaluateAccess. Resolves 3 findings (1 P1, 1 P2, 1 P3).</td>
+  </tr>
+  <tr>
+    <td><strong>Stub pages not wired to real components</strong></td>
+    <td>QO-001, QO-002, QO-003, PERF-005</td>
+    <td>Import and render the existing components in the three stub pages. Resolves 4 findings (2 P1, 1 P2, 1 P2).</td>
+  </tr>
+  <tr>
+    <td><strong>Redundant useEffect re-hydration in useSessionStorage</strong></td>
+    <td>RED-012, QO-015, CHAOS-005, CHAOS-023</td>
+    <td>Remove the mount useEffect — lazy useState initializer already handles it. Resolves 4 findings (1 P4, 1 P4, 1 P2, 1 P4).</td>
+  </tr>
+  <tr>
+    <td><strong>No React error boundary</strong></td>
+    <td>CHAOS-003, CHAOS-010 (crash vector)</td>
+    <td>Add ErrorBoundary wrapping Layout and per-page. Resolves crash propagation for all corruption/runtime-error scenarios.</td>
+  </tr>
+  <tr>
+    <td><strong>evaluateAccess called redundantly</strong></td>
+    <td>PERF-002, PERF-004, QO-008, CHAOS-016</td>
+    <td>Single-call-per-user pattern in DoorProfile and AccessMatrix click handler. Resolves 4 findings (1 P2, 1 P2, 1 P3, 1 P3).</td>
+  </tr>
+  <tr>
+    <td><strong>No cascading delete for entity references</strong></td>
+    <td>CHAOS-006, CHAOS-007</td>
+    <td>Add referential integrity checks on controller/door deletion. Resolves 2 findings (2 P2).</td>
+  </tr>
+  <tr>
+    <td><strong>Common components built but unused</strong></td>
+    <td>QO-004, QO-005, QO-006</td>
+    <td>Wire SearchInput/Pagination/Badge into list views. Resolves 3 findings (1 P2, 1 P2, 1 P2).</td>
+  </tr>
+  <tr>
+    <td><strong>Lexicographic string comparison for non-clearance &gt;=/&lt;=</strong></td>
+    <td>RED-006, CHAOS-024</td>
+    <td>Restrict &gt;=/&lt;= to clearance attributes or add numeric coercion. Resolves 2 findings (1 P2, 1 P4).</td>
+  </tr>
+</table>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 9: P1 FINDINGS
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>9. P1 Critical Findings</h2>
+
+<div class="finding-card p1">
+  <div class="finding-title">RED-003: Vacuous-Truth AND Policy Grants Access with Zero Rules</div>
+  <div class="finding-meta"><span class="badge badge-p1">P1</span> <span class="badge badge-new">NEW</span> &bull; Category: auth-bypass / logic-flaw &bull; <code>src/engine/evaluateAccess.ts:110-112</code></div>
+  <p><strong>Exploit scenario:</strong> A policy with <code>operator: 'AND'</code> and <code>rules: []</code> evaluates <code>[].every(r => r.passed)</code> which returns <code>true</code> in JavaScript (vacuous truth). Any such policy unconditionally grants access to all assigned doors for all users. While the UI prevents creating empty-rule policies, sessionStorage injection (RED-002) bypasses this.</p>
+  <p><strong>Impact:</strong> Complete access control bypass for any door assigned to the injected policy.</p>
+  <p><strong>Recommendation:</strong> Add guard: <code>if (policy.rules.length === 0) { passed = false; reason = 'No rules defined'; }</code></p>
+</div>
+
+<div class="finding-card p1">
+  <div class="finding-title">RED-002: Full Client-Side Bypass via sessionStorage Manipulation</div>
+  <div class="finding-meta"><span class="badge badge-p1">P1</span> <span class="badge badge-new">NEW</span> &bull; Category: auth-bypass &bull; <code>src/store/useStore.ts:12-19</code></div>
+  <p><strong>Exploit scenario:</strong> All state is loaded from sessionStorage with zero integrity checking. An attacker opens DevTools and modifies user clearance levels, injects backdoor policies, or tampers with access results. On page reload, the React store trusts the tampered data.</p>
+  <p><strong>Impact:</strong> Complete bypass of all access control decisions in the demo.</p>
+  <p><strong>Recommendation:</strong> For a demo, document this limitation clearly. For any production use, sign sessionStorage payloads with a session-derived key and validate schemas on read.</p>
+</div>
+
+<div class="finding-card p1">
+  <div class="finding-title">RED-001: No Warning When Door Has Zero Policies (Unprotected State)</div>
+  <div class="finding-meta"><span class="badge badge-p1">P1</span> <span class="badge badge-new">NEW</span> &bull; Category: domain-specific &bull; <code>src/engine/evaluateAccess.ts:103-125</code></div>
+  <p><strong>Exploit scenario:</strong> A door with no assigned policies returns <code>granted: false</code> silently. An admin who accidentally removes all policies from a door sees no alarm or "UNPROTECTED" indicator. The door appears to silently deny all access, but the absence of any protection policy is not surfaced.</p>
+  <p><strong>Recommendation:</strong> Add a <code>NO_POLICY</code> status to AccessResult. UI should render an "UNPROTECTED" warning badge on unassigned doors.</p>
+</div>
+
+<div class="finding-card p1">
+  <div class="finding-title">QO-001: TestAccessPage Is a Non-Functional Placeholder</div>
+  <div class="finding-meta"><span class="badge badge-p1">P1</span> <span class="badge badge-new">NEW</span> &bull; Category: spec-drift &bull; <code>src/pages/TestAccessPage.tsx:1-12</code></div>
+  <p>The page renders stub text. The fully-built <code>AccessTestPanel</code> and <code>PolicyBreakdown</code> components exist but are never wired into the page. Core functionality is unreachable.</p>
+  <p><strong>Recommendation:</strong> Import and render <code>&lt;AccessTestPanel /&gt;</code> in TestAccessPage.</p>
+</div>
+
+<div class="finding-card p1">
+  <div class="finding-title">QO-002: AccessMatrixPage Is a Non-Functional Placeholder</div>
+  <div class="finding-meta"><span class="badge badge-p1">P1</span> <span class="badge badge-new">NEW</span> &bull; Category: spec-drift &bull; <code>src/pages/AccessMatrixPage.tsx:1-11</code></div>
+  <p>The page renders stub text. The <code>AccessMatrix</code> component with @tanstack/react-virtual virtualization exists but is never imported. The spec's 100k-user matrix requirement is completely unimplemented in the routed app.</p>
+  <p><strong>Recommendation:</strong> Import and render <code>&lt;AccessMatrix /&gt;</code> in AccessMatrixPage. Fix PERF-001 first.</p>
+</div>
+
+<div class="finding-card p1">
+  <div class="finding-title">CHAOS-001: sessionStorage.setItem Not Wrapped in Try/Catch</div>
+  <div class="finding-meta"><span class="badge badge-p1">P1</span> <span class="badge badge-new">NEW</span> &bull; Category: error-handling &bull; <code>src/store/useStore.ts:24</code></div>
+  <p>When sessionStorage is full, <code>setItem</code> throws <code>QuotaExceededError</code>. The exception propagates uncaught. In-memory state advances but persisted state doesn't — on reload, the pre-crash data is restored, silently discarding work.</p>
+  <p><strong>Recommendation:</strong> Wrap <code>sessionStorage.setItem</code> in try/catch, surface error via toast, consider evicting old test results as recovery.</p>
+</div>
+
+<div class="finding-card p1">
+  <div class="finding-title">CHAOS-002: Partial Write in generateTestData Leaves Corrupt State</div>
+  <div class="finding-meta"><span class="badge badge-p1">P1</span> <span class="badge badge-new">NEW</span> &bull; Category: error-handling / state-invariant &bull; <code>src/data/generateTestData.ts:114-118</code></div>
+  <p>Four sequential <code>sessionStorage.setItem</code> calls with no try/catch. If the third write fails (quota), users and doors have new data but controllers and policies have stale data — broken cross-references.</p>
+  <p><strong>Recommendation:</strong> Wrap all writes in try/catch. On failure, either rollback all or clear all keys to avoid partial state.</p>
+</div>
+
+<div class="finding-card p1">
+  <div class="finding-title">CHAOS-003: No React Error Boundary — Single Crash Takes Down Entire App</div>
+  <div class="finding-meta"><span class="badge badge-p1">P1</span> <span class="badge badge-new">NEW</span> &bull; Category: error-handling &bull; <code>src/main.tsx, src/App.tsx</code></div>
+  <p>Zero <code>ErrorBoundary</code> components in the entire codebase. A runtime throw in any render function (e.g., from corrupted sessionStorage data causing <code>TypeError</code>) propagates to the root and React unmounts the entire application — blank white screen.</p>
+  <p><strong>Recommendation:</strong> Add ErrorBoundary wrapping Layout (minimum) and per-page boundaries. Include a reset button to clear corrupted sessionStorage.</p>
+</div>
+
+<div class="finding-card p1">
+  <div class="finding-title">PERF-001: Full Matrix Evaluation Blocks Main Thread on Mount</div>
+  <div class="finding-meta"><span class="badge badge-p1">P1</span> <span class="badge badge-new">NEW</span> &bull; Category: unbounded / algorithmic &bull; <code>src/components/matrix/AccessMatrix.tsx:41-50</code></div>
+  <p>The <code>accessCache</code> useMemo iterates every user &times; every door and calls <code>evaluateAccess</code> synchronously. At 100k users &times; 12 doors = 1.2M evaluations on the main thread — browser freeze for 10&ndash;30 seconds. Virtualization only helps rendering, not computation.</p>
+  <p><strong>Recommendation:</strong> Use a Web Worker for matrix computation, or <code>startTransition</code> + incremental batch evaluation. Only pre-compute visible rows.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 10: RISK MATRIX
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>10. Risk Matrix</h2>
+<div class="card">
+<table class="risk-matrix">
+  <tr>
+    <th></th>
+    <th>Zero-precondition</th>
+    <th>Authenticated</th>
+    <th>Privileged</th>
+    <th>Admin</th>
+    <th>Physical</th>
+  </tr>
+  <tr>
+    <th>P1</th>
+    <td class="risk-cell-high">RED-002, RED-003<br>CHAOS-001/002/003</td>
+    <td class="risk-cell-high">RED-001<br>QO-001/002</td>
+    <td class="risk-cell-med">PERF-001</td>
+    <td class="risk-cell-none">&mdash;</td>
+    <td class="risk-cell-none">&mdash;</td>
+  </tr>
+  <tr>
+    <th>P2</th>
+    <td class="risk-cell-med">RED-004/005/006/007<br>CHAOS-004/005/010/011/012</td>
+    <td class="risk-cell-med">QO-003/004/005/006/007/011<br>CHAOS-006/007/008/009</td>
+    <td class="risk-cell-low">PERF-002/003/004/005</td>
+    <td class="risk-cell-none">&mdash;</td>
+    <td class="risk-cell-none">&mdash;</td>
+  </tr>
+  <tr>
+    <th>P3</th>
+    <td class="risk-cell-low">RED-008/009/010/011</td>
+    <td class="risk-cell-low">QO-008/009/012/013<br>CHAOS-013/014/015/016/017/018</td>
+    <td class="risk-cell-none">PERF-006/007/008/009<br>DEP-001/002</td>
+    <td class="risk-cell-none">&mdash;</td>
+    <td class="risk-cell-none">&mdash;</td>
+  </tr>
+  <tr>
+    <th>P4</th>
+    <td class="risk-cell-none">RED-012</td>
+    <td class="risk-cell-none">QO-014/015<br>CHAOS-019/020/021/022/023/024</td>
+    <td class="risk-cell-none">PERF-010/011/012<br>DEP-003/004/005/006/007</td>
+    <td class="risk-cell-none">&mdash;</td>
+    <td class="risk-cell-none">&mdash;</td>
+  </tr>
+</table>
+<p style="font-size:0.85rem;color:var(--text-muted);margin-top:0.5rem">Note: This is a client-side-only demo app. "Zero-precondition" means any user with DevTools access (which is everyone). The risk matrix reflects the demo context, not a production deployment.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 11: SPEC COVERAGE
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>11. Spec Coverage</h2>
+<div class="card">
+<h4>Coverage: 72%</h4>
+<div style="background:var(--surface2);border-radius:4px;height:24px;width:100%;margin:0.5rem 0">
+  <div style="background:var(--blue);border-radius:4px;height:24px;width:72%;text-align:center;font-size:0.8rem;line-height:24px;color:#fff">72%</div>
+</div>
+<p style="margin-bottom:1rem">29 of 40 requirements compliant.</p>
+<h4>Top 10 Uncovered Requirements</h4>
+<table>
+  <tr><th>#</th><th>Requirement</th><th>Status</th></tr>
+  <tr><td>1</td><td>Test Access page renders AccessTestPanel with policy breakdown</td><td style="color:var(--red)">Stub — component not wired</td></tr>
+  <tr><td>2</td><td>Access Matrix page renders virtualised matrix</td><td style="color:var(--red)">Stub — component not wired</td></tr>
+  <tr><td>3</td><td>Dashboard uses SummaryWidgets + RecentTests components</td><td style="color:var(--orange)">Inline reimplementation, missing RecentTests</td></tr>
+  <tr><td>4</td><td>All list views use shared SearchInput (debounced)</td><td style="color:var(--orange)">Inline non-debounced inputs</td></tr>
+  <tr><td>5</td><td>All list views use shared Pagination component</td><td style="color:var(--orange)">Inline reimplementation</td></tr>
+  <tr><td>6</td><td>Access Matrix handles 100k users without freezing</td><td style="color:var(--orange)">Pre-computes all cells synchronously</td></tr>
+  <tr><td>7</td><td>Error toast on form validation failure</td><td style="color:var(--orange)">Only success toasts fired</td></tr>
+  <tr><td>8</td><td>Access Matrix horizontal scroll synced between header and body</td><td style="color:var(--orange)">Unsynchronized</td></tr>
+  <tr><td>9</td><td>Test data generator clears ALL existing data</td><td style="color:var(--yellow)">Only clears test_results, not all keys</td></tr>
+  <tr><td>10</td><td>RuleBuilder custom attribute UX feedback</td><td style="color:var(--yellow)">Selecting "Custom..." provides no visual feedback</td></tr>
+</table>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 12: LATENCY BASELINES
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>12. Latency Baselines</h2>
+<div class="card">
+<p><strong>No dynamic latency measurements available.</strong> All services were down during this audit. Static analysis identified the following performance-sensitive code paths:</p>
+<table>
+  <tr><th>Code Path</th><th>Estimated Complexity</th><th>At 100k Users</th><th>Status</th></tr>
+  <tr><td>AccessMatrix cache build</td><td>O(users &times; doors &times; policies)</td><td>~1.2M evaluations, 10&ndash;30s freeze</td><td style="color:var(--red)">P1 — will block UI</td></tr>
+  <tr><td>DoorProfile usersWithAccess</td><td>O(users &times; 2 &times; policies)</td><td>~200k evaluations</td><td style="color:var(--orange)">P2 — double evaluation</td></tr>
+  <tr><td>UserList sort + filter</td><td>O(N log N) per keystroke</td><td>~1.7M comparisons</td><td style="color:var(--orange)">P2 — no debounce</td></tr>
+  <tr><td>evaluateAccess per call</td><td>O(policies &times; rules)</td><td>~10 rule evaluations</td><td style="color:var(--green)">OK per call</td></tr>
+</table>
+<p style="margin-top:0.5rem;color:var(--text-muted)">Latency baselines will be established when services can be run for dynamic profiling.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 13: P2 FINDINGS
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>13. P2 Findings</h2>
+<table>
+  <tr><th>ID</th><th>Category</th><th>Title</th><th>File</th><th>Status</th></tr>
+  <tr><td>RED-004</td><td>injection</td><td>Prototype pollution via custom attribute keys</td><td><code>UserForm.tsx:52</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>RED-005</td><td>injection</td><td>sessionStorage poisoning via accessResults</td><td><code>useStore.ts:78</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>RED-006</td><td>logic-flaw</td><td>Lexicographic comparison for non-clearance &gt;=/&lt;=</td><td><code>evaluateAccess.ts:52</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>RED-007</td><td>injection</td><td>Arbitrary attribute path traversal in resolveAttribute</td><td><code>evaluateAccess.ts:9</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>QO-003</td><td>spec-drift</td><td>DashboardPage doesn't use SummaryWidgets/RecentTests</td><td><code>DashboardPage.tsx</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>QO-004</td><td>architecture</td><td>Common components (SearchInput, Pagination, etc.) never consumed</td><td><code>src/components/common/</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>QO-005</td><td>spec-drift</td><td>UserList search not debounced</td><td><code>UserList.tsx:119</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>QO-006</td><td>spec-drift</td><td>DoorList, ControllerList, PolicyList search not debounced</td><td><code>DoorList.tsx:90</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>QO-007</td><td>spec-drift</td><td>AccessMatrix pre-computes all evaluations synchronously</td><td><code>AccessMatrix.tsx:41</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>QO-011</td><td>spec-drift</td><td>AccessMatrix header/body horizontal scroll not synced</td><td><code>AccessMatrix.tsx:108</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>PERF-002</td><td>algorithmic</td><td>evaluateAccess called twice per cell click + UUID in hot path</td><td><code>evaluateAccess.ts:128</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>PERF-003</td><td>re-render</td><td>Independent useSessionStorage instances — duplicate reads, stale sync</td><td><code>useStore.ts:8</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>PERF-004</td><td>unbounded</td><td>DoorProfile double-evaluates + no virtualization on result list</td><td><code>DoorProfile.tsx:21</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>PERF-005</td><td>unbounded</td><td>AccessMatrixPage is a stub — AccessMatrix not wired</td><td><code>AccessMatrixPage.tsx</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>CHAOS-004</td><td>error-handling</td><td>sessionStorage disabled — setItem throws uncaught SecurityError</td><td><code>useStore.ts:24</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>CHAOS-005</td><td>state-invariant</td><td>Stale useEffect re-hydration overwrites in-flight state</td><td><code>useStore.ts:30</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>CHAOS-006</td><td>state-invariant</td><td>Deleting controller doesn't cascade — doors retain orphaned ID</td><td><code>ControllerList.tsx:54</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>CHAOS-007</td><td>state-invariant</td><td>Deleting door doesn't remove from policy doorIds</td><td><code>DoorList.tsx:66</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>CHAOS-008</td><td>error-handling</td><td>Unknown policy operator silently treated as OR</td><td><code>evaluateAccess.ts:88</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>CHAOS-009</td><td>state-invariant</td><td>AND with zero rules = vacuous truth grant</td><td><code>evaluateAccess.ts:110</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>CHAOS-010</td><td>state-invariant</td><td>Corrupted sessionStorage JSON — no runtime schema validation</td><td><code>useStore.ts:14</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>CHAOS-011</td><td>state-invariant</td><td>resolveAttribute returns undefined for non-string fields — no error signal</td><td><code>evaluateAccess.ts:9</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+  <tr><td>CHAOS-012</td><td>state-invariant</td><td>NOT IN passes when attribute is undefined — blocklist bypass</td><td><code>evaluateAccess.ts:80</code></td><td><span class="badge badge-new">NEW</span></td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 14: FIXED FINDINGS
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>14. Fixed Findings</h2>
+<div class="card" style="border-left: 4px solid var(--green);">
+<p>None — first audit, no prior findings to fix.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 15: RECOMMENDATIONS
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>15. Recommendations</h2>
+<div class="card">
+
+<span class="priority-label block">Block Deployment (must fix before demo)</span>
+<ol style="margin: 0.5rem 0 1rem 1.5rem;">
+  <li><strong>Wire stub pages to real components</strong> — Import AccessTestPanel into TestAccessPage, AccessMatrix into AccessMatrixPage, SummaryWidgets+RecentTests into DashboardPage. (Fixes QO-001, QO-002, QO-003, PERF-005)</li>
+  <li><strong>Guard empty-rule policies</strong> — Add <code>if (rules.length === 0) deny</code> in evaluateAccess. (Fixes RED-003, CHAOS-009)</li>
+  <li><strong>Add React ErrorBoundary</strong> — Wrap Layout and each page. Include "Reset Data" button. (Fixes CHAOS-003)</li>
+  <li><strong>Wrap sessionStorage writes in try/catch</strong> — Both in useStore.ts and generateTestData.ts. (Fixes CHAOS-001, CHAOS-002, CHAOS-004)</li>
+</ol>
+
+<span class="priority-label sprint">This Sprint</span>
+<ol style="margin: 0.5rem 0 1rem 1.5rem;">
+  <li><strong>Add runtime schema validation</strong> — Validate parsed sessionStorage data against expected shapes. Discard invalid entries. (Fixes CHAOS-010, CHAOS-011, RED-002 partially)</li>
+  <li><strong>Fix cascading deletes</strong> — On controller delete, nullify door references. On door delete, strip from policy doorIds. (Fixes CHAOS-006, CHAOS-007)</li>
+  <li><strong>Use shared common components</strong> — Replace inline search/pagination with SearchInput and Pagination from common/. (Fixes QO-004, QO-005, QO-006)</li>
+  <li><strong>Fix evaluateAccess double-calls</strong> — Single-pass in DoorProfile and AccessMatrix click handler. (Fixes PERF-002, PERF-004, QO-008, CHAOS-016)</li>
+  <li><strong>Whitelist attribute paths</strong> — Only allow known fields + customAttributes.* in resolveAttribute. (Fixes RED-007)</li>
+  <li><strong>Validate custom attribute keys</strong> — Reject prototype property names, enforce alphanumeric pattern. (Fixes RED-004)</li>
+  <li><strong>Remove redundant useEffect</strong> — The sync-on-mount effect in useSessionStorage is unnecessary. (Fixes CHAOS-005, QO-015, RED-012)</li>
+</ol>
+
+<span class="priority-label next">Next Sprint</span>
+<ol style="margin: 0.5rem 0 1rem 1.5rem;">
+  <li><strong>Lazy matrix computation</strong> — Move evaluation to Web Worker or compute only visible rows. (Fixes PERF-001, QO-007)</li>
+  <li><strong>Restrict &gt;=/&lt;= to clearance attributes</strong> — Or add numeric coercion for custom attributes. (Fixes RED-006, CHAOS-024)</li>
+  <li><strong>Fix NOT IN undefined semantics</strong> — Missing attribute should deny, not pass. (Fixes RED-009, CHAOS-012)</li>
+  <li><strong>Lift state to shared context</strong> — Use useSyncExternalStore or context to eliminate duplicate hook instances. (Fixes PERF-003, PERF-006, CHAOS-023)</li>
+  <li><strong>Add input length validation</strong> — maxLength on form inputs, cap custom attributes. (Fixes CHAOS-013, CHAOS-014)</li>
+</ol>
+
+<span class="priority-label backlog">Backlog</span>
+<ol style="margin: 0.5rem 0 1rem 1.5rem;">
+  <li>Add error toasts on form validation failure (QO-012)</li>
+  <li>Improve RuleBuilder custom attribute UX (QO-013)</li>
+  <li>Validate rule values are non-empty (CHAOS-015)</li>
+  <li>Validate custom attribute key uniqueness (CHAOS-020)</li>
+  <li>Update README from default Vite scaffold (QO-014)</li>
+  <li>Reduce AccessMatrix overscan from 20 to 3-5 (PERF-010)</li>
+  <li>Pre-build door name lookup Map for PolicyList (PERF-008)</li>
+  <li>Add parametric user count to test data generator (PERF-012)</li>
+  <li>Update TypeScript to v6, ESLint to v10 (DEP-001, DEP-002)</li>
+</ol>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 16: P3/P4 SUMMARY
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>16. P3/P4 Summary</h2>
+
+<h3>P3 Findings (20)</h3>
+<table>
+  <tr><th>ID</th><th>Specialist</th><th>Title</th><th>Category</th></tr>
+  <tr><td>RED-008</td><td>Red Teamer</td><td>XSS risk pattern via concatenated user strings (safe in React, flagged for awareness)</td><td>injection</td></tr>
+  <tr><td>RED-009</td><td>Red Teamer</td><td>NOT IN grants access when attribute is undefined</td><td>logic-flaw</td></tr>
+  <tr><td>RED-010</td><td>Red Teamer</td><td>No validation of operator field from sessionStorage</td><td>logic-flaw</td></tr>
+  <tr><td>RED-011</td><td>Red Teamer</td><td>OR policy with mixed rules — no UI warning of broad access</td><td>domain-specific</td></tr>
+  <tr><td>QO-008</td><td>Quality Oracle</td><td>DoorProfile calls evaluateAccess twice per user</td><td>pattern-violation</td></tr>
+  <tr><td>QO-009</td><td>Quality Oracle</td><td>generateTestData doesn't call sessionStorage.clear()</td><td>spec-drift</td></tr>
+  <tr><td>QO-012</td><td>Quality Oracle</td><td>Error toasts never fired on form validation failure</td><td>spec-drift</td></tr>
+  <tr><td>QO-013</td><td>Quality Oracle</td><td>RuleBuilder custom attribute selection UX gap</td><td>spec-drift</td></tr>
+  <tr><td>PERF-006</td><td>Perf Profiler</td><td>getById closure re-created on every items change</td><td>re-render</td></tr>
+  <tr><td>PERF-007</td><td>Perf Profiler</td><td>getDoorCount runs full filter per row, called twice</td><td>algorithmic</td></tr>
+  <tr><td>PERF-008</td><td>Perf Profiler</td><td>getDoorNames runs doors.find per doorId per row</td><td>algorithmic</td></tr>
+  <tr><td>PERF-009</td><td>Perf Profiler</td><td>UserList virtualizes only 25-item page — no benefit</td><td>virtualization</td></tr>
+  <tr><td>DEP-001</td><td>Dep Auditor</td><td>TypeScript 1 major version behind (5.9 vs 6.0)</td><td>outdated</td></tr>
+  <tr><td>DEP-002</td><td>Dep Auditor</td><td>ESLint 1 major version behind (9.x vs 10.x)</td><td>outdated</td></tr>
+  <tr><td>CHAOS-013</td><td>Chaos Monkey</td><td>No input length validation on form fields</td><td>input-validation</td></tr>
+  <tr><td>CHAOS-014</td><td>Chaos Monkey</td><td>Unlimited custom attributes per user</td><td>resource-leak</td></tr>
+  <tr><td>CHAOS-015</td><td>Chaos Monkey</td><td>Rules with empty value field can be saved</td><td>input-validation</td></tr>
+  <tr><td>CHAOS-016</td><td>Chaos Monkey</td><td>DoorProfile double evaluateAccess call</td><td>resource-leak</td></tr>
+  <tr><td>CHAOS-017</td><td>Chaos Monkey</td><td>AccessMatrix full recompute on any policy/user change</td><td>resource-leak</td></tr>
+  <tr><td>CHAOS-018</td><td>Chaos Monkey</td><td>Test results cap enforced on write but not read</td><td>resource-leak</td></tr>
+</table>
+
+<h3>P4 Findings (17)</h3>
+<table>
+  <tr><th>ID</th><th>Specialist</th><th>Title</th><th>Category</th></tr>
+  <tr><td>RED-012</td><td>Red Teamer</td><td>useSessionStorage sync-on-mount race condition</td><td>logic-flaw</td></tr>
+  <tr><td>QO-014</td><td>Quality Oracle</td><td>README is default Vite scaffold template</td><td>doc-stale</td></tr>
+  <tr><td>QO-015</td><td>Quality Oracle</td><td>Redundant useEffect causes double-render on mount</td><td>pattern-violation</td></tr>
+  <tr><td>PERF-010</td><td>Perf Profiler</td><td>AccessMatrix overscan of 20 rows is excessive</td><td>virtualization</td></tr>
+  <tr><td>PERF-011</td><td>Perf Profiler</td><td>evaluateAccess linear policy filter with Array.includes</td><td>algorithmic</td></tr>
+  <tr><td>PERF-012</td><td>Perf Profiler</td><td>Test data only generates 30 users — 100k never tested</td><td>unbounded</td></tr>
+  <tr><td>DEP-003</td><td>Dep Auditor</td><td>@types/node 1 minor version behind</td><td>outdated</td></tr>
+  <tr><td>DEP-004</td><td>Dep Auditor</td><td>Production dependencies are current (info)</td><td>status</td></tr>
+  <tr><td>DEP-005</td><td>Dep Auditor</td><td>All licenses are permissive (info)</td><td>license</td></tr>
+  <tr><td>DEP-006</td><td>Dep Auditor</td><td>No supply chain risks detected (info)</td><td>supply-chain</td></tr>
+  <tr><td>DEP-007</td><td>Dep Auditor</td><td>Dependency tree size healthy at 213 (info)</td><td>status</td></tr>
+  <tr><td>CHAOS-019</td><td>Chaos Monkey</td><td>Email input type="text" instead of type="email"</td><td>input-validation</td></tr>
+  <tr><td>CHAOS-020</td><td>Chaos Monkey</td><td>Duplicate custom attribute keys silently overwrite</td><td>input-validation</td></tr>
+  <tr><td>CHAOS-021</td><td>Chaos Monkey</td><td>RuleBuilder custom attribute input has no format validation</td><td>input-validation</td></tr>
+  <tr><td>CHAOS-022</td><td>Chaos Monkey</td><td>loadTestData requires full page reload to sync React state</td><td>state-invariant</td></tr>
+  <tr><td>CHAOS-023</td><td>Chaos Monkey</td><td>Multiple useSessionStorage hook instances compete</td><td>state-invariant</td></tr>
+  <tr><td>CHAOS-024</td><td>Chaos Monkey</td><td>&gt;=/&lt;= lexicographic string comparison for non-clearance attributes</td><td>state-invariant</td></tr>
+</table>
+
+<hr style="margin-top: 3rem; border-color: var(--border);">
+<p style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-top: 1rem;">
+  Generated by TheInspector &bull; 2026-03-31 &bull; All specialists ran in static mode
+</p>
+
+</div>
+</body>
+</html>
