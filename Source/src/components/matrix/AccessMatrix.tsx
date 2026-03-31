@@ -1,28 +1,41 @@
-// Verifies: FR-012
-import { useMemo, useRef, useState, useCallback } from 'react';
+// Verifies: FR-012 -- Access Matrix with virtualised rows for 100k+ user scalability
+import { useRef, useState, useCallback, useMemo } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { CheckCircle, XCircle } from 'lucide-react';
 import { useUsers, useDoors, usePolicies } from '../../store/useStore';
 import { evaluateAccess } from '../../engine/evaluateAccess';
 import { Modal } from '../common/Modal';
 import { PolicyBreakdown } from '../test/PolicyBreakdown';
-import type { User, Door, Policy, AccessResult } from '../../types';
+import type { User, Door, AccessResult } from '../../types';
 
-interface CellData {
-  userId: string;
-  doorId: string;
-  granted: boolean;
-}
-
-function computeRowAccess(
-  user: User,
-  doors: Door[],
-  policies: Policy[]
-): CellData[] {
-  return doors.map((door) => {
-    const result = evaluateAccess(user, door, policies);
-    return { userId: user.id, doorId: door.id, granted: result.granted };
+// Verifies: FR-012 -- Lazy per-row access computation for virtualisation scalability.
+// Only visible rows are evaluated; results are cached for the current data snapshot.
+function useAccessCache() {
+  const cacheRef = useRef<{ key: string; map: Map<string, Map<string, boolean>> }>({
+    key: '',
+    map: new Map(),
   });
+
+  return useCallback(
+    (user: User, doors: Door[], policies: ReturnType<typeof usePolicies>['items'], snapshotKey: string) => {
+      // Invalidate cache when data changes
+      if (cacheRef.current.key !== snapshotKey) {
+        cacheRef.current = { key: snapshotKey, map: new Map() };
+      }
+      const cache = cacheRef.current.map;
+      let userRow = cache.get(user.id);
+      if (!userRow) {
+        userRow = new Map();
+        for (const door of doors) {
+          const result = evaluateAccess(user, door, policies);
+          userRow.set(door.id, result.granted);
+        }
+        cache.set(user.id, userRow);
+      }
+      return userRow;
+    },
+    [],
+  );
 }
 
 export function AccessMatrix() {
@@ -30,6 +43,7 @@ export function AccessMatrix() {
   const { items: doors } = useDoors();
   const { items: policies } = usePolicies();
   const parentRef = useRef<HTMLDivElement>(null);
+  const getRowAccess = useAccessCache();
 
   const [selectedCell, setSelectedCell] = useState<{
     user: User;
@@ -37,17 +51,11 @@ export function AccessMatrix() {
     result: AccessResult;
   } | null>(null);
 
-  // Memoize the access cache keyed by user+door IDs
-  const accessCache = useMemo(() => {
-    const cache = new Map<string, boolean>();
-    for (const user of users) {
-      const rowAccess = computeRowAccess(user, doors, policies);
-      for (const cell of rowAccess) {
-        cache.set(`${cell.userId}:${cell.doorId}`, cell.granted);
-      }
-    }
-    return cache;
-  }, [users, doors, policies]);
+  // Snapshot key invalidates cache when entities change
+  const snapshotKey = useMemo(
+    () => `${users.length}:${doors.length}:${policies.length}`,
+    [users.length, doors.length, policies.length],
+  );
 
   const rowVirtualizer = useVirtualizer({
     count: users.length,
@@ -61,7 +69,7 @@ export function AccessMatrix() {
       const result = evaluateAccess(user, door, policies);
       setSelectedCell({ user, door, result });
     },
-    [policies]
+    [policies],
   );
 
   if (users.length === 0 || doors.length === 0) {
@@ -79,9 +87,9 @@ export function AccessMatrix() {
   return (
     <>
       <div className="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
-        {/* Header */}
         <div className="overflow-x-auto">
           <div style={{ minWidth: totalWidth }}>
+            {/* Column headers */}
             <div className="flex border-b border-slate-700 bg-slate-800 sticky top-0 z-10">
               <div
                 className="flex-shrink-0 px-4 py-3 text-sm font-medium text-slate-400 border-r border-slate-700"
@@ -101,7 +109,7 @@ export function AccessMatrix() {
               ))}
             </div>
 
-            {/* Virtualised rows */}
+            {/* Virtualised rows -- only visible rows evaluate access */}
             <div
               ref={parentRef}
               className="overflow-auto"
@@ -116,6 +124,7 @@ export function AccessMatrix() {
               >
                 {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                   const user = users[virtualRow.index];
+                  const rowAccess = getRowAccess(user, doors, policies, snapshotKey);
                   return (
                     <div
                       key={virtualRow.key}
@@ -137,9 +146,7 @@ export function AccessMatrix() {
                         {user.name}
                       </div>
                       {doors.map((door) => {
-                        const granted = accessCache.get(
-                          `${user.id}:${door.id}`
-                        );
+                        const granted = rowAccess.get(door.id);
                         return (
                           <button
                             key={door.id}
